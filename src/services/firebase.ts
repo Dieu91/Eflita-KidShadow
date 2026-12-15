@@ -29,6 +29,7 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { UserProfile, Submission, ReflectionPost, ContestRegistration, Lesson, SystemSettings, ActivationCode } from '../types';
+import { applyVideoOverrides } from '../data/videoOverrides';
 import { SAMPLE_LESSONS, getLessonDocId, STANDARD_LESSON_IDS, isStandardLessonDocId } from '../data/lessonsData';
 import { sanitizeTeacherFeedback, isFeedbackFaultyOrWarning } from '../utils/sanitizeFeedback';
 import { getDetailedPedagogicalFeedback } from '../utils/feedbackGenerator';
@@ -654,7 +655,7 @@ export const cleanupExtraLessonsInFirestore = async (): Promise<number> => {
   }
 };
 
-export const getAllLessons = async (): Promise<Lesson[]> => {
+const getAllLessonsRaw = async (): Promise<Lesson[]> => {
   const path = 'lessons';
   try {
     const snap = await getDocs(collection(db, 'lessons'));
@@ -709,7 +710,7 @@ export const getAllLessons = async (): Promise<Lesson[]> => {
   }));
 };
 
-export const getLessonsByLevel = async (level: string): Promise<Lesson[]> => {
+const getLessonsByLevelRaw = async (level: string): Promise<Lesson[]> => {
   const path = 'lessons';
   const cacheKey = `kidshadow_lessons_${level}`;
   try {
@@ -811,6 +812,10 @@ export const getLessonsByLevel = async (level: string): Promise<Lesson[]> => {
     return a.order - b.order;
   });
 };
+
+export const getAllLessons = async (): Promise<Lesson[]> => applyVideoOverrides(await getAllLessonsRaw());
+export const getLessonsByLevel = async (level: string): Promise<Lesson[]> =>
+  applyVideoOverrides(await getLessonsByLevelRaw(level));
 
 // Submissions operations
 export const getUserSubmissions = async (userId: string): Promise<Submission[]> => {
